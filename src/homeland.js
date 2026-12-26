@@ -1,0 +1,37 @@
+// Earth is twice the size of any other map: open sea in the west, a working port, a second city, and mountains to the north-east.
+import * as THREE from 'three';
+import { fbm, rng } from './noise.js';
+import { Kit, box, cyl, cylZ, loft } from './models.js';
+const clamp = THREE.MathUtils.clamp, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const HOMELAND = { k: 1.95, city: { x: 2350, z: 1500 }, port: { x: -2250, z: 1250, w: 520, l: 1000 } };
+const shore = z => { const P = HOMELAND.port, f = (fbm(z * .0011, 3.7, 5, 4) - .5) * 1500, q = 1 - smooth(P.l / 2 + 60, P.l / 2 + 700, Math.abs(z - P.z)); return P.x - 150 + f * (1 - q) + 150 * q; };
+// lays the land over the usual noise. lvl is sea level
+export function shapeLand(x, z, h, lvl) {
+  h = Math.max(h * .75, lvl + 16 + h * .12); const m = smooth(1500, 3900, x * .62 - z * .78); // mountains
+  if (m > 0) { const q = 1 - Math.abs(fbm(x * .00075, z * .00075, 21, 5) - .5) * 3.4, w = fbm(x * .003, z * .003, 8, 4); h += m * (Math.max(0, q) ** 1.6 * 780 + w * 190 - 60); }
+  const s = shore(z), t = smooth(s + 130, s - 190, x); h = h * (1 - t) + (lvl - 70) * t;
+  const P = HOMELAND.port, d = Math.max(Math.abs(x - P.x - P.w / 2) - P.w / 2, Math.abs(z - P.z) - P.l / 2); if (d < 260 && x > P.x - 60) h += (lvl + 15 - h) * (1 - smooth(0, 260, d)) * smooth(P.x - 60, P.x + 10, x);
+  return h;
+}
+// quay, cranes, containers, sheds and ships. solids are boxes in world space
+export function buildPort(lvl) {
+  const P = HOMELAND.port, g = new THREE.Group(), k = new Kit(.02), r = rng(515), solids = [], D = '#24272a', C1 = '#8a8d88', W = '#ffdf9a', paint = ['#7a3a28', '#2f5668', '#8a7a3a', '#4c5e4a', '#8d8f8a', '#5a3a4c'], top = 16;
+  const solid = (x, y, z, hx, hy, hz) => solids.push({ x: P.x + x, y: lvl + y, z: P.z + z, hx, hy, hz }), put = (x, y, z, w, h, l, c, s = true) => { k.add(box(w, h, l), c, { p: [x, y, z] }); if (s) solid(x, y, z, w / 2, h / 2, l / 2); };
+  put(110, top - 32, 0, 240, 64, P.l, '#6b6a64'); for (let z = -480; z <= 480; z += 40) k.add(box(5, 12, 9), '#15171a', { p: [-12, top - 7, z] }).add(cyl(2, 2.4, 5, 8), D, { p: [-4, top + 2, z] }); k.add(box(2, .6, P.l - 10), '#c9a23a', { p: [6, top + .4, 0] }); for (const x of [16, 62]) k.add(box(1.4, .8, P.l - 20), '#3a3d40', { p: [x, top + .5, 0] });
+  for (const z of [-390, -170, 60, 290]) { // gantry cranes, big enough to fly under
+    const c = z === 60 ? '#a8442c' : '#c07a2a'; for (const x of [16, 62]) for (const s of [-1, 1]) { k.add(box(6, 96, 6), c, { p: [x, top + 48, z + s * 22] }); solid(x, top + 48, z + s * 22, 3, 48, 3); } for (const s of [-1, 1]) k.add(box(52, 5, 5), c, { p: [39, top + 36, z + s * 22] }).add(box(4, 60, 4), c, { p: [39, top + 66, z + s * 22], r: [0, 0, .86] }); for (const x of [16, 62]) k.add(box(5, 5, 44), c, { p: [x, top + 60, z] }).add(box(7, 7, 50), c, { p: [x, top + 95, z] });
+    put(-6, top + 99, z, 230, 7, 12, c); put(66, top + 109, z, 26, 14, 18, C1); k.add(box(4, 46, 4), c, { p: [16, top + 124, z] }).add(box(92, 2, 2), D, { p: [-30, top + 124, z], r: [0, 0, .5] }).add(box(60, 2, 2), D, { p: [42, top + 124, z], r: [0, 0, -.72] }).add(box(14, 6, 14), D, { p: [-60, top + 92, z] }).add(box(.8, 34, .8), D, { p: [-60, top + 74, z] }).add(box(12, 9, 26), paint[r() * 6 | 0], { p: [-60, top + 54, z] }).add(box(3, 3, 3), '#ff3a24', { p: [16, top + 149, z], glow: true }).add(box(24, 1.4, 1), W, { p: [-20, top + 97, z - 6.2], glow: true });
+  }
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 9; j++) { if (r() < .16) continue; const x = 104 + i * 32, z = -400 + j * 98 + (r() - .5) * 10, n = 1 + (r() * 4 | 0); for (let q = 0; q < n; q++) for (const s of [-1, 0, 1]) k.add(box(25, 11, 25), paint[r() * 6 | 0], { p: [x, top + 5.7 + q * 11.4, z + s * 26] }).add(box(25.6, .7, 25.6), D, { p: [x, top + 11.15 + q * 11.4, z + s * 26] }); solid(x, top + n * 5.7, z, 12.5, n * 5.7, 39); }
+  for (const [x, z, w, l, h] of [[300, -380, 90, 170, 34], [300, -150, 90, 190, 40], [310, 110, 110, 170, 34], [300, 350, 90, 210, 44]]) { put(x, top + h / 2 - 10, z, w, h + 20, l, '#6d706c'); k.add(cyl(w * .5, w * .5, l + 4, 3), '#4b3a34', { p: [x, top + h + 6, z], r: [Math.PI / 2, 0, 0], s: [1, 1, .42] }); for (let i = -2; i <= 2; i++) k.add(box(1, 15, 18), '#1b1d20', { p: [x - w / 2 - .4, top + 8, z + i * l / 5.6] }).add(box(1, 1.6, 12), W, { p: [x - w / 2 - 1, top + 19, z + i * l / 5.6], glow: true }); }
+  for (const [x, z, R, h] of [[420, -300, 34, 38], [420, -200, 34, 38], [420, -100, 34, 38], [430, 280, 40, 46], [430, 400, 40, 46]]) { k.add(cyl(R, R, h + 20, 20), '#a9aaa4', { p: [x, top + h / 2 - 10, z] }).add(cyl(R * .2, R, 6, 20), C1, { p: [x, top + h + 3, z] }).add(cyl(R + 1, R + 1, 3, 20), '#7a3a28', { p: [x, top + h * .7, z] }); solid(x, top + h / 2, z, R * .86, h / 2 + 3, R * .86); }
+  for (const [x, z, s, c, full] of [[-42, -270, 1.25, '#23303c', 1], [-42, 190, 1.4, '#5a2a22', 1], [-560, 520, 1.3, '#2c3a34', 1], [-820, -620, 1.5, '#23303c', 0]]) { // freighters, two tied up, two waiting outside
+    const L = 150 * s, B = 21 * s; k.add(loft([[-L, 2, 13 * s, 5], [-L * .8, B * .8, 13 * s, 2], [-L * .5, B, 13 * s, 0], [L * .9, B, 13 * s, 0], [L, B * .85, 11 * s, 1]]), c, { p: [x, 6, z] }).add(box(B * 1.96, 2, L * 1.6), '#7a4a34', { p: [x, 6 + 13 * s, z + 8] }).add(box(B * 1.9, 34 * s, 22 * s), '#d4d2c8', { p: [x, 6 + 28 * s, z + L * .78] }).add(box(B * 2.3, 4, 10 * s), '#d4d2c8', { p: [x, 6 + 45 * s, z + L * .75] }).add(box(B * 1.7, 3, 1), W, { p: [x, 6 + 41 * s, z + L * .78 - 11.4 * s], glow: true }).add(cyl(4 * s, 5 * s, 18 * s, 10), '#a8442c', { p: [x, 6 + 53 * s, z + L * .84] }).add(cyl(.8, 1.2, 26, 6), D, { p: [x, 6 + 22 * s, z - L * .8] });
+    solid(x, 8, z, B, 13 * s, L * .95); solid(x, 6 + 28 * s, z + L * .78, B, 20 * s, 11 * s); if (full) for (let i = 0; i < 8; i++) { const n = 1 + (r() * 3 | 0), q = z - L * .68 + i * 26; for (let u = -1; u <= 1; u++) for (let v = 0; v < n; v++) k.add(box(12 * s, 11, 24), paint[r() * 6 | 0], { p: [x + u * 12.6 * s, 7 + 13 * s + 5.6 + v * 11.3, q] }); solid(x, 7 + 13 * s + n * 5.6, q, 19 * s, n * 5.6, 12); }
+  }
+  // breakwater and its light
+  for (let i = 0; i < 26; i++) { const x = -330 - i * 7, z = -640 + i * 26; k.add(box(30, 34, 34), i % 2 ? '#5d5a52' : '#4c4a44', { p: [x, 0, z], r: [r() * .4, r() * 3, r() * .4] }); solid(x, 0, z, 15, 16, 15); } k.add(cyl(7, 11, 74, 12), '#d9d6ca', { p: [-505, 44, 10] }).add(cyl(7.6, 8.4, 14, 12), '#a8442c', { p: [-505, 50, 10] }).add(cyl(9, 9, 2, 12), D, { p: [-505, 82, 10] }).add(cyl(5, 5, 8, 10), '#fff0c0', { p: [-505, 87, 10], glow: true }).add(cyl(1, 7, 6, 10), '#a8442c', { p: [-505, 94, 10] }); solid(-505, 44, 10, 10, 52, 10);
+  // the road and rail out of town
+  const o = k.build(); o.position.set(P.x, lvl, P.z); g.add(o); return { g, solids, spots: [[110, top + 1, -200], [110, top + 1, 240], [230, top + 1, 20], [240, top + 1, -470], [245, top + 1, 470], [-505, 98, 10]].map(([x, y, z]) => new THREE.Vector3(P.x + x, lvl + y, P.z + z)) };
+}
+export const boxHit = (L, p, pad) => { for (const o of L) { const px = o.hx + pad - Math.abs(p.x - o.x), py = o.hy + pad - Math.abs(p.y - o.y), pz = o.hz + pad - Math.abs(p.z - o.z); if (px <= 0 || py <= 0 || pz <= 0) continue; const m = Math.min(px, py, pz); return m === py ? [0, Math.sign(p.y - o.y) || 1, 0, m] : m === px ? [Math.sign(p.x - o.x) || 1, 0, 0, m] : [0, 0, Math.sign(p.z - o.z) || 1, m]; } return null; };

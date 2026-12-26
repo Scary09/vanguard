@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#04060a">
+<title>Vanguard</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/style.css">
+<style>
+#boot{position:fixed;inset:0;z-index:200;overflow:hidden;background:linear-gradient(#070d17,#152030 45%,#6b3018 72%,#e07a28 92%);color:#eef3f5;font-family:"Saira Semi Condensed",system-ui,sans-serif;transition:opacity .6s}
+#boot.out{opacity:0;pointer-events:none}#boot:before{content:"";position:absolute;left:50%;top:80%;width:260vmax;height:260vmax;transform:translateX(-50%);border-radius:50%;background:#070a0f;box-shadow:0 0 0 2px #ffe0a8,0 0 70px 24px rgba(255,150,60,.75)}
+#boot img{position:absolute;left:50%;top:40%;height:min(74vh,74vw);transform:translate(-50%,-50%);animation:bootfly 5s ease-in-out infinite alternate}@keyframes bootfly{to{transform:translate(-50%,-53%)}}#boot.out img{transition:transform .6s cubic-bezier(.6,0,1,.6);animation:none;transform:translate(-50%,-190%)}
+#boot:after{content:"";position:absolute;inset:60% 0 0;background:linear-gradient(transparent,rgba(5,8,12,.93) 62%)}#boot div{z-index:1;position:absolute;left:calc(30px + env(safe-area-inset-left,0px));right:calc(30px + env(safe-area-inset-right,0px));bottom:max(20px,4vh)}#boot b{display:block;font-size:clamp(34px,9vh,76px);line-height:1;font-weight:700}#boot p{display:flex;justify-content:space-between;margin:4px 0 8px;font-size:clamp(14px,3.4vh,18px);color:#dfe8ec;font-variant-numeric:tabular-nums}
+#boot u{display:block;height:6px;background:rgba(223,232,236,.18)}#boot i{display:block;height:100%;background:#cf8a3c;transform:scaleX(0);transform-origin:left;transition:transform .25s}@media(prefers-reduced-motion:reduce){#boot img{animation:none}}
+</style>
+</head>
+<body>
+<div id="boot" role="status"><img src="/src/boot-ship.png" alt=""><div><b>Vanguard</b><p><span id="boot-t">Starting up</span><span id="boot-n">0%</span></p><u><i id="boot-i"></i></u></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-credits" viewBox="0 0 24 24"><ellipse cx="10" cy="17.5" rx="8" ry="3.6" fill="#9a6a12"/><ellipse cx="10" cy="14.6" rx="8" ry="3.6" fill="#c98d1c"/><circle cx="13.6" cy="9.2" r="8" fill="#f2b63a"/><circle cx="13.6" cy="9.2" r="6" fill="none" stroke="#a56f12" stroke-width="1.4"/><path d="M10.9 6.4l2.7 6.2 2.7-6.2" fill="none" stroke="#7a4f08" stroke-width="2"/></symbol>
+<symbol id="i-alloy" viewBox="0 0 24 24"><path d="M1.5 20l2.4-6h7.2l2.4 6z" fill="#5f8fa3"/><path d="M10.5 20l2.4-6h7.2l2.4 6z" fill="#4c7a8e"/><path d="M6 13l2.4-6h7.2l2.4 6z" fill="#a9dcec"/><path d="M8.4 7l1.5-2.6h4.4L15.600 7z" fill="#e0f6fc"/><path d="M3.9 14l1-1.600h5.400l.8 1.600zM12.900 14l.8-1.600h5.400l1 1.600z" fill="#86bccf"/></symbol>
+<symbol id="i-cores" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="4" rx="1" fill="#8b8f96"/><rect x="6" y="18" width="12" height="4" rx="1" fill="#8b8f96"/><rect x="7.500" y="6" width="9" height="12" fill="#3a1450"/><path d="M12 6.500c3 2.400 3 8.600 0 11-3-2.400-3-8.600 0-11z" fill="#e58bff"/><path d="M12 8.500c1.400 1.600 1.400 5.400 0 7-1.400-1.600-1.400-5.400 0-7z" fill="#fff"/><path d="M8 6v12M16 6v12" stroke="#b9bdc4" stroke-width="1.200"/></symbol>
+</defs></svg>
+<canvas id="view"></canvas>
+<div id="heat"></div>
+<div id="hud" hidden>
+  <canvas id="marks"></canvas><div id="vig"></div>
+  <div class="tl"><ul id="objectives"></ul><div id="cp">Checkpoint</div></div><div id="tip"></div>
+  <div id="boss"><div class="bh"><b id="boss-n"></b><em id="boss-s"></em></div><div class="bar"><u id="boss-l"></u><i id="boss-v"></i></div><div class="bar stag"><i id="boss-g"></i></div></div><div id="bossin"></div><div id="order"><small></small><b></b><p></p></div><div id="banner"></div><div id="note"></div>
+  <button id="pause" data-a="pause" aria-label="Pause"><i></i><i></i></button>
+  <div id="gauges">
+    <div class="cnt" id="bkey"><b></b><label>Boost</label></div>
+    <div class="vit"><div class="bar shield" id="w-shield"><i id="b-shield"></i></div><div class="bar hull"><i id="b-ghost"></i><i id="b-hull"></i></div><b id="n-hull"></b></div>
+    <div class="wep"><span id="g-air"></span><span id="g-ground"></span></div>
+    <div class="cnt ammo"><b id="n-ammo"></b><label>Missiles</label></div><div class="cnt ammo" id="w-flare"><b id="n-flare"></b><label>Flares</label></div>
+  </div>
+  <div id="support">
+    <button id="s-strike" data-press="strike"><kbd>1</kbd><svg viewBox="0 0 24 24"><path d="M10.200 1.500h3.600v7.200h3.900L12 15.500 6.300 8.700h3.900zM2 14.500l3.500 1.400 1.400 3.100h10.200l1.400-3.100 3.500-1.400v2l-2.200.9-1.700 4.100H5.900l-1.700-4.100-2.200-.9z"/></svg><span>Airstrike</span><em id="c-strike"></em></button><button id="s-wing" data-press="wing"><kbd>2</kbd><svg viewBox="0 0 24 24"><path d="M12 2l1.200 5 5.800 3.700v1.700l-5.600-1.200-.3 2.700 1.700 1.400v1.300L12 16l-2.800.6v-1.300l1.700-1.400-.3-2.700L5 12.400v-1.700L10.800 7zM5 14.500l.7 2.700 3 1.900v1.200l-2.900-.6-.8.9-.8-.9-2.900.6v-1.200l3-1.900zM19 14.500l.7 2.700 3 1.900v1.200l-2.900-.6-.8.9-.8-.9-2.900.6v-1.200l3-1.900z"/></svg><span>Backup</span><em id="c-wing"></em></button><button id="s-repair" data-press="repair"><kbd>3</kbd><svg viewBox="0 0 24 24"><path d="M21.300 6.300l-3.700 3.700-3.100-.5-.5-3.100 3.700-3.700a6 6 0 0 0-7.800 7.600L2.700 17.500a2.700 2.700 0 0 0 3.800 3.800l7.200-7.200a6 6 0 0 0 7.600-7.800zM4.700 20.300a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg><span>Repair</span><em id="c-repair"></em></button><button id="s-rearm" data-press="rearm"><kbd>4</kbd><svg viewBox="0 0 24 24"><path d="M8 1.500q3 3 3 7.300V15l2.300 2.800V21L10 19.300H6L2.700 21v-3.200L5 15V8.800Q5 4.500 8 1.500zM16.700 5h2.600v3.700H23v2.600h-3.700V15h-2.600v-3.700H13V8.700h3.700z"/></svg><span>Rearm</span><em id="c-rearm"></em></button></div>
+  <div id="rad"></div><div id="touch"><div id="look"></div><div id="stick"><div id="ring"><div id="nub"></div></div></div>
+    <button class="t fire" data-hold="fire"><svg viewBox="0 0 24 24"><path d="M10.300 21V8.500Q10.300 4 12 2q1.700 2 1.700 6.500V21zM4.300 21v-9q0-3.600 1.500-5.500 1.500 1.900 1.500 5.500v9zM16.700 21v-9q0-3.600 1.500-5.500 1.500 1.900 1.500 5.500v9z"/></svg><span>Fire</span></button><button class="t msl" data-press="missile"><b id="t-ammo"></b><svg viewBox="0 0 24 24"><path d="M21.500 2.500c-4.300.1-7.300 1.500-9.600 4.200L6 13.600 10.400 18l6.900-5.900c2.700-2.300 4.100-5.300 4.200-9.600zM8.700 8.600L4.600 9.800 2.800 13l3.500-.5zM15.400 15.300l-1.200 4.100-3.200 1.800.5-3.500zM6.200 15.400l2.400 2.400-2 .4-3.900 3.100 3.100-3.900z"/></svg><span>Missile</span></button><button class="t flp" data-press="flip"><svg viewBox="0 0 24 24"><path d="M5 21V9.500a6.500 6.500 0 0 1 13 0V13h3.500l-5 6.500-5-6.500H15V9.500a3.500 3.500 0 0 0-7 0V21z"/></svg><span>Flip</span></button><button class="t rol" data-press="roll"><svg viewBox="0 0 24 24"><path d="M12 8.200l1.200 2.700 7.300 1.600v1.300l-7-.3L12 15.600l-1.500-2.100-7 .3v-1.300l7.300-1.600zM5 8.600A8 8 0 0 1 17.200 5.200l1.500-1.700.9 5.300-5.300-.7 1.500-1.500A6 6 0 0 0 6.700 9.200zM19 15.400A8 8 0 0 1 6.800 18.800l-1.500 1.700-.9-5.300 5.300.7-1.500 1.500a6 6 0 0 0 9.100-2.600z"/></svg><span>Roll</span></button><button class="t flr" data-press="flare"><b id="t-flare"></b><svg viewBox="0 0 24 24"><path d="M12 1.500l1.700 6 4.800-3.600-2.300 5.500 6 .3-5.200 2.900 4.200 4.200-5.700-1.300.4 5.700L12 16.500l-3.900 4.700.4-5.700-5.700 1.300L7 12.600 1.800 9.700l6-.3L5.500 3.900l4.800 3.600z"/></svg><span>Flare</span></button><button class="t swp" data-press="swap"><i id="t-swap"><svg viewBox="0 0 24 24"><path d="M12 1.500l1.700 7 8.300 5.200v2.200l-8-1.700-.5 4 2.700 2.200v1.600L12 21l-4.200 1v-1.600l2.700-2.200-.5-4-8 1.700v-2.200l8.300-5.200z"/></svg><svg viewBox="0 0 24 24"><path d="M2.500 21v-3.500l2-1.500h15l2 1.500V21zM6.500 14.800l1.300-5h5.900l1.300 5zM13.200 11.700l-.5-1.900 8.600-3.600.9 2z"/></svg></i><span>Gun</span></button><button class="t bst" data-hold="boost"><svg viewBox="0 0 24 24"><path d="M12 2.500l8.500 8.700h-5L12 7.600l-3.500 3.600h-5zM12 11.500l8.500 8.700h-5L12 16.600l-3.500 3.600h-5z"/></svg><span>Boost</span></button><button class="t brk" data-hold="brake"><svg viewBox="0 0 24 24"><path d="M12 21.500l8.500-8.700h-5L12 16.400l-3.500-3.600h-5zM12 12.500l8.500-8.700h-5L12 7.400 8.500 3.800h-5z"/></svg><span>Brake</span></button><button class="t jmp" data-press="hop"><svg viewBox="0 0 24 24"><path d="M12 2l8.500 8.700h-5.300V16H8.800v-5.300H3.500zM4 18.500h16V21.500H4z"/></svg><span>Jump</span></button></div>
+</div>
+<div id="runhud" hidden><div id="r-top"><b id="r-dist">0</b><em id="r-mul"></em></div><div id="r-sun"><i></i></div><div id="r-say"></div><div id="r-pow"></div><span id="r-hits"></span><span id="r-loot"></span></div>
+<div class="bars"><i></i><i></i></div>
+<div id="ui"></div>
+<div id="subs" aria-live="polite"></div>
+<svg id="lines"></svg><div id="labels"></div>
+<div id="flash"></div>
+<div id="end"></div>
+<div id="place"><h2></h2><p></p></div>
+<div id="load" hidden><div class="door l"></div><div class="door r"></div><div class="ld"><b id="ld-w"></b><h2 id="ld-m"></h2><p id="ld-t"></p><i></i></div></div>
+<div id="rotate"><p>Turn your phone sideways to play</p></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

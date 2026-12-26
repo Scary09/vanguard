@@ -1,0 +1,37 @@
+// Four new airframes, and the parts that make every other boss aircraft its own.
+import * as THREE from 'three';
+import { box, cyl, cylZ, loft, slab } from './models.js';
+const GUN = '#2b2e33', arc = (R, t, from, len, n = 22) => { const g = new THREE.TorusGeometry(R, t, 5, n, len); g.rotateZ(from); g.rotateX(Math.PI / 2); return g; };
+export const FRAMES = {
+  ghost(k, H, H2, A) { // Hollow: two hulls and nothing between them but the drive, burning in the open
+    k.add(loft([[-17, .1, .3, 0], [-9, 1, 1.3, 0], [0, 1.5, 1.7, 0], [8, 1.2, 1.2, 0]], 6), H, { p: [4.6, 0, 0], mirror: true }).add(slab([0, .3, -9.6, -6.4, .9], [4.8, .2, -11.6, -5.4, .7]), H2, { mirror: true }).add(box(3.4, .22, .5), A, { p: [0, .62, -9.1], glow: true });
+    k.add(box(8.4, .6, 1.3), H2, { p: [0, 0, 6.2] }).add(box(8.4, .6, 1), H2, { p: [0, 0, -3.6] }).add(cylZ(.55, .7, 9, 8), A, { p: [0, 0, 1.4], glow: true }).add(cylZ(1.1, 1.1, 1.4, 8), H2, { p: [0, 0, -3.6] }).add(cylZ(1.3, 1, 1.6, 8), H2, { p: [0, 0, 6.2] }); for (let i = 0; i < 5; i++) { const g = new THREE.TorusGeometry(3.7, .24, 5, 14, Math.PI); k.add(g, i % 2 ? H : H2, { p: [0, .3, -2.6 + i * 2] }).add(g, H2, { p: [0, -.3, -2.6 + i * 2], r: [0, 0, Math.PI] }); }
+    k.add(slab([5.8, .2, 0, 6.6, .5], [14, -2.6, -5.4, -2.4, .1]), H, { mirror: true }).add(slab([12.4, -2.05, -4.3, -3.3, .24], [14.05, -2.62, -5.45, -4.2, .14]), A, { mirror: true, glow: true }).add(slab([5, 1.2, 2, 7.6, .26], [7.6, 6, 7.4, 10, .06], true), H2, { mirror: true }).add(slab([5, -1.2, 3, 7, .22], [6.6, -4, 7, 9, .06], true), H2, { mirror: true });
+    return [[[4.6, 0, 8.2, .9], [-4.6, 0, 8.2, .9]], [[4.6, -1.3, -11], [-4.6, -1.3, -11]]];
+  },
+  crown(k, H, H2, A) { // Usurper: a heavy delta with a row of blades standing on its back
+    k.add(loft([[-13, .3, .3, 0], [-8, 1.8, 1.1, 0], [0, 3.2, 1.9, .1], [8, 2.6, 1.4, .1]], 8), H).add(slab([2.8, 0, -7, 8, .9], [13, -1, 4.6, 9.4, .16]), H2, { mirror: true }).add(slab([2.9, .08, -7.1, -6, .94], [13.05, -.95, 4.5, 5.3, .2]), A, { mirror: true });
+    for (let i = 0; i < 4; i++) k.add(slab([1 + i * 1.9, [1.4, .25, 0, -.25][i], 1 + i, 6 + i * .7, .3], [1.8 + i * 2.5, 6.6 - i * 1.1, 5.6 + i, 8.4 + i * .7, .06], true), i % 2 ? H2 : H, { mirror: true }).add(box(.2, .7, .9), A, { p: [1.74 + i * 2.44, 6.2 - i * 1.02, 6.9 + i * .85], glow: true, mirror: true });
+    k.add(cylZ(1.5, 1.8, 2, 12), H2, { p: [0, -.6, -11.4] }).add(cylZ(1.2, 1.2, .3, 12), A, { p: [0, -.6, -12.5], glow: true }).add(cylZ(.4, .5, 7), GUN, { p: [4.4, -1, -6], mirror: true }).add(box(1.4, 1, 5), H2, { p: [4.4, -.7, -1], mirror: true }); return [[[1.6, .1, 8.4, 1], [-1.6, .1, 8.4, 1], [4.6, 0, 8, .7], [-4.6, 0, 8, .7]], [[4.4, -1, -9.8], [-4.4, -1, -9.8]]];
+  },
+  scythe(k, H, H2, A) { // Terror: two hooked blades around a narrow body
+    k.add(loft([[-9, .1, .2, 0], [-4, 1.1, 1, 0], [2, 1.7, 1.2, 0], [9, .9, .8, 0]], 6), H).add(arc(9, .75, 1.75, 2.3), H, { p: [9.6, 0, -1], s: [1, .8, 1.15] }).add(arc(9, .75, -.9, 2.3), H, { p: [-9.6, 0, -1], s: [1, .8, 1.15] }).add(arc(9.75, .22, 1.85, 2.1), A, { p: [9.6, .1, -1], s: [1, 1, 1.15], glow: true }).add(arc(9.75, .22, -.85, 2.1), A, { p: [-9.6, .1, -1], s: [1, 1, 1.15], glow: true });
+    k.add(slab([1.2, .8, 1, 7, .3], [2.6, 6, 7, 10, .06], true), H2, { mirror: true }).add(slab([1.4, -.4, 2, 7, .3], [6, -4.4, 8, 10, .06]), H2, { mirror: true }).add(loft([[-6, .1, .1, .8], [-4, .6, .4, 1], [-1, .4, .2, 1.2]], 6), A, { glow: true }).add(cylZ(.34, .4, 5), GUN, { p: [2.4, -.8, -4], mirror: true }).add(box(2, .8, 4), H2, { p: [2, -.6, .4], mirror: true });
+    return [[[.9, 0, 9.2, .8], [-.9, 0, 9.2, .8]], [[2.4, -.8, -6.8], [-2.4, -.8, -6.8]]];
+  },
+  warlord(k, H, H2, A) { // Warlord: a flying gate. Four armoured shoulders and two siege guns
+    k.add(loft([[-10, 1.6, 1.4, 0], [-5, 3, 2.6, 0], [4, 3.6, 3, 0], [10, 2.2, 2, 0]], 8), H).add(box(4.2, .5, .6), A, { p: [0, 1, -8.8], glow: true }).add(slab([0, 2.4, -7, -2, 1.2], [0, 6.4, -5, -3.6, .2], true), H2);
+    for (const y of [1, -1]) k.add(slab([3.2, 1.6 * y, -3, 5, 1.6], [11, 5 * y, -2, 4, 1]), H2, { mirror: true }).add(loft([[-7, 1.4, 1.4, 0], [-4, 2.4, 2.2, 0], [4, 2.4, 2.2, 0], [7, 1.6, 1.5, 0]], 6), H, { p: [11.6, 5 * y, 0], mirror: true }).add(box(.4, 3, 5), A, { p: [14.05, 5 * y, 0], mirror: true }).add(cylZ(1, 1, .3, 10), A, { p: [11.6, 5 * y, -7.1], glow: true, mirror: true });
+    k.add(cylZ(.8, 1, 15), GUN, { p: [5.6, 0, -8], mirror: true }).add(cylZ(1.4, 1.4, 3, 8), H2, { p: [5.6, 0, -14], mirror: true }).add(box(2.6, 2.6, 7), H2, { p: [5.4, 0, 1], mirror: true }); return [[[1.6, 0, 10.4, 1.2], [-1.6, 0, 10.4, 1.2], [11.6, 5, 7.2, .9], [-11.6, 5, 7.2, .9], [11.6, -5, 7.2, .9], [-11.6, -5, 7.2, .9]], [[5.6, 0, -16], [-5.6, 0, -16]]];
+  },
+};
+// second pilots of a shared airframe get their own silhouette
+export const EXTRA = {
+  europa(k, H, H2, A) { for (let i = 0; i < 5; i++) k.add(slab([4.8 + i * .3, 1 - i * .5, -4 + i * 2.4, -1 + i * 2.4, .5], [9 + (i % 2) * 3, 4.6 - i * 2, -7 + i * 2.8, -5.6 + i * 2.8, .06]), i % 2 ? A : H, { mirror: true, glow: i % 2 === 1 }); },
+  jupiter(k, H, H2, A) { k.add(arc(12, .5, .5, 2.14), H2, { p: [0, 2, -4.6] }).add(arc(12, .16, .5, 2.14), A, { p: [0, 2.55, -4.6], glow: true }).add(cyl(.5, .8, 3, 8), H2, { p: [6.5, .9, 5.4], mirror: true }).add(box(1.6, 2.4, 2.6), H2, { p: [0, 1.2, 7.2] }); for (const x of [3, 8.6]) k.add(new THREE.IcosahedronGeometry(1.1, 1), A, { p: [x, 3.2, x > 4 ? 3.8 : 7], glow: true, mirror: true }).add(cyl(.3, .4, 1.6, 6), H2, { p: [x, 2.4, x > 4 ? 3.8 : 7], mirror: true }); },
+  phobos(k, H, H2, A) { k.add(arc(5, .6, -.2, 3.54), H2, { p: [0, 0, -8], r: [.2, 0, 0] }).add(new THREE.SphereGeometry(.8, 12, 8), A, { p: [0, .2, -6.6], glow: true }).add(slab([.8, -.6, 2, 6, .3], [4, -6, 7, 9.6, .05], true), H, { mirror: true }); },
+  saturn(k, H, H2, A) { k.add(new THREE.TorusGeometry(12.4, .5, 6, 44), H, { p: [0, 0, 5] }).add(new THREE.TorusGeometry(12.4, .18, 5, 44), A, { p: [0, 0, 4.4], glow: true }); for (let i = 0; i < 4; i++) { const a = i * 1.571 + .785; k.add(box(4.4, 1, 2.4), H2, { p: [Math.cos(a) * 10.4, Math.sin(a) * 10.4, 4], r: [0, 0, a] }).add(slab([12, 0, 2, 7, .6], [16.4, 0, 6, 8.4, .1]), A, { r: [0, 0, a] }); } k.add(cylZ(1.2, 1.5, 5, 10), H2, { p: [0, -2.2, -4] }); },
+  mercury(k, H, H2, A) { for (let i = 0; i < 10; i++) { const a = i * .6283; k.add(slab([2.2, 0, 3, 7, .3], [6.6 + (i % 2) * 2.4, 0, 7.4, 9, .06]), i % 2 ? A : H, { r: [0, 0, a] }); if (i % 2) k.add(box(3.4, .5, 1.1), H2, { p: [Math.cos(a) * 1.7, Math.sin(a) * 1.7, 5.2], r: [0, 0, a] }); } k.add(new THREE.TorusGeometry(2.9, .5, 6, 20), A, { p: [0, 0, 5.2], glow: true }); },
+  venus(k, H, H2, A) { for (const x of [5, 9.6, 14.2]) k.add(new THREE.SphereGeometry(2 - x * .05, 12, 9), A, { p: [x, -2.6, 2.6 + x * .16], mirror: true }).add(new THREE.TorusGeometry(2 - x * .05, .26, 5, 14), H2, { p: [x, -2.6, 2.6 + x * .16], r: [Math.PI / 2, 0, 0], mirror: true }); for (const x of [5, 9.6, 14.2]) k.add(cyl(.6, .8, 2.6, 8), H2, { p: [x, -.7, 2.6 + x * .16], mirror: true }); k.add(cylZ(.34, .34, 22, 6), H2, { p: [0, 4, 2] }).add(cyl(.3, .3, 2, 6), H2, { p: [0, 3.2, -6] }); },
+  luna(k, H, H2, A) { k.add(loft([[-26, .9, .9, 0], [-10, 1.3, 1.3, 0], [2, 1.7, 1.7, 0]], 8), H2, { p: [0, 3.9, 0] }).add(cylZ(1.6, 1.6, 2.4, 10), H, { p: [0, 3.9, -25] }).add(cylZ(.6, .6, .4, 8), A, { p: [0, 3.9, -26.4], glow: true }).add(box(2, 2, 5), H, { p: [0, 2.4, 0] }); for (let i = 0; i < 4; i++) k.add(box(3.6, .5, .8), A, { p: [0, 5.3, -14 + i * 3.4] }); },
+};

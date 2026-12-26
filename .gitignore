@@ -1,0 +1,7 @@
+node_modules
+dist
+*.apk
+*.exe
+*.dll
+android/signing
+Vanguard Desktop

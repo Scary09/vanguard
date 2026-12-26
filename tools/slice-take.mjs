@@ -1,0 +1,4 @@
+// node slice.mjs take.mp3 "id,start,end;..." : cuts whole mp3 frames, writes voices/<id>.mp3
+import fs from 'fs';const b=fs.readFileSync(process.argv[2]),V1=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],V2=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];let i=b.toString('latin1',0,3)==='ID3'?10+((b[6]<<21)|(b[7]<<14)|(b[8]<<7)|b[9]):0,t=0;const F=[];
+while(i+4<b.length){if(b[i]!==255||(b[i+1]&0xe6)!==0xe2){i++;continue}const v=(b[i+1]>>3)&3,k=(v===3?V1:V2)[b[i+2]>>4],r=[44100,48000,32000][(b[i+2]>>2)&3];if(!k||!r||v===1){i++;continue}const hz=r/(v===3?1:v===2?2:4),n=v===3?1152:576,z=Math.floor(n/8*k*1000/hz)+((b[i+2]>>1)&1);const x=b.toString('latin1',i,i+60);if(!/Xing|Info/.test(x)){F.push([t,i,i+z]);t+=n/hz}i+=z}
+for(const s of process.argv[3].split(';')){const[id,a,e]=s.split(',');const f=F.filter(q=>q[0]>=+a-.16&&q[0]<=+e+.2);fs.writeFileSync('voices/'+id+'.mp3',Buffer.concat(f.map(q=>b.subarray(q[1],q[2]))))}

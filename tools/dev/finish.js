@@ -1,0 +1,8 @@
+// dev only: can a mission be finished, and how much hurts? The robot is topped up instead of dying; "hulls" counts how many ships it would have cost.
+await import('/src/bot.js');
+window.finish = (list, up = 5, ship = 'corsair', max = 420) => { window.FIN = []; window.FINDONE = false; (async () => { const g = game, S = g.save; S.settings.master = 0; S.settings.tips = false; S.settings.diff = 1; S.seenHelp = true;
+  for (const q of list) { const id = q.slice(0, -1), i = +q.slice(-1); S.owned[ship] ||= { up: {}, air: 'rotary', ground: 'breaker' }; S.ship = ship; for (const u of ['gun', 'hull', 'flare', 'missile', 'engine']) S.owned[ship].up[u] = up; if (!S.shields) S.shields = 1;
+    try { const { start, run } = await import('/src/bot.js'); const c = start(id, i), p = c.p, full = p.st.hull + (p.st.shield || 0); let enemy = 0, crash = 0; const h = c.hurt.bind(c); c.hurt = (n, f, cr) => { const a = p.hull + p.shield; const keep = p.hull; p.hull += 1e5; h(n, f, cr); p.hull -= 1e5; const d = a - p.hull - p.shield; if (d > 0) cr ? crash += d : enemy += d; if (p.hull < p.st.hull * .3) p.hull = p.st.hull * .8; };
+      const t0 = c.time; let r, best = c.ai; for (let k = 0; k < max / 20 && g.combat === c; k++) { r = run(null, 0, { max: 20 }); best = Math.max(best, c.ai); await new Promise(f => setTimeout(f, 5)); }
+      const m = (c.time - t0) / 60; FIN.push(`${q} ${r.res} act ${best + 1}/${c.acts.length} ${r.act} ${m.toFixed(1)}min enemy ${(enemy / full).toFixed(1)} hulls (${(enemy / full / m).toFixed(2)}/min) crash ${(crash / full).toFixed(1)}${g.combat === c ? ' left ' + r.left.slice(0, 140) : ''}`); } catch (e) { FIN.push(q + ' ERR ' + e.stack.slice(0, 300)); } }
+  FINDONE = true; })(); };

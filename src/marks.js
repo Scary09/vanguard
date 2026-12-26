@@ -1,0 +1,45 @@
+// Everything that points at something: brackets around targets, the ring of arrows for what is off screen, and the places you are asked to go.
+// Red brackets are what you are here to destroy, thin side marks are other enemies, a small chevron is a friend, a yellow diamond is where to go.
+export const RED = '#ff4a36', TEAL = '#9fd4dc', BONE = '#dfe8ec', GO = '#ffd24a', DULL = '#e2a394', VIOLET = '#c98aff', DARK = 'rgba(6,9,12,.62)';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), BIG = new Set(['gen', 'node', 'reactor', 'silo', 'truck', 'freighter', 'platform', 'engine', 'arm', 'power', 'post']);
+// A dark edge on every line and letter, so they read the same over snow, sun and black space. hud.js switches it off for the scope.
+export function edged(g) {
+  const st = g.stroke.bind(g), ft = g.fillText.bind(g); g.edge = true;
+  g.stroke = () => { if (g.edge) { const c = g.strokeStyle, w = g.lineWidth; g.strokeStyle = DARK; g.lineWidth = w + 2.4; st(); g.strokeStyle = c; g.lineWidth = w; } st(); };
+  g.fillText = (t, x, y) => { if (g.edge) { const c = g.strokeStyle, w = g.lineWidth; g.strokeStyle = DARK; g.lineWidth = 3.4; g.lineJoin = 'round'; g.strokeText(t, x, y); g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'miter'; } ft(t, x, y); }; return g;
+}
+const solid = (g, col) => { g.fillStyle = col; g.stroke(); g.fill(); };
+const far = d => (d / 100).toFixed(1);
+export function targets(hud, c, dt, small, F) {
+  const { g, w: W, h: H } = hud, p = c.p, cam = c.camera, cx = W / 2, cy = H / 2, z = small ? .82 : 1, arrows = [], used = [], room = (x, y) => { if (used.some(q => Math.abs(q[0] - x) < (small ? 26 : 34) && Math.abs(q[1] - y) < (small ? 13 : 17))) return false; used.push([x, y]); return true; }; if (hud.tg !== p.target) { hud.tg = p.target; hud.tgA = 0; } hud.tgA = Math.min(1, (hud.tgA || 0) + dt / .24); const pop = 1 + (1 - hud.tgA) ** 3 * 1.3; g.lineJoin = 'miter'; g.textAlign = 'center';
+  for (const e of [...c.ents].sort((a, b) => (b === p.target) - (a === p.target) || a.pos.distanceToSquared(p.pos) - b.pos.distanceToSquared(p.pos))) {
+    const ally = e.team === 'a', d = e.pos.distanceTo(p.pos), s = hud.project(e.pos, cam), tgt = e === p.target, goal = c.isGoal(e), jam = e.kind === 'radar', main = goal || e.fighter || BIG.has(e.kind) || (e.kind === 'core' && !e.invuln); if (e.kind === 'mine' && d > 420 || jam && d > 800 && !tgt || e.obj?.visible === false) continue;
+    const col = ally ? TEAL : jam ? VIOLET : e.invuln ? '#b9b0ab' : goal || tgt ? RED : DULL;
+    if (s.behind || s.x < 20 || s.x > W - 20 || s.y < 20 || s.y > H - 20) { if (!main || ally || (!goal && !tgt && d > 800)) continue; arrows.push({ a: Math.atan2(s.y - cy, s.x - cx) + (s.behind ? Math.PI : 0), col, d, k: tgt ? 3 : goal ? 2 : 1 }); continue; }
+    if (ally) { if (d > 700 && e.label === 'ALLY') continue; const y = s.y - Math.max(12, Math.min(40, e.r * H * .8 / d)) - 4; g.globalAlpha = d < 700 ? .95 : .5; g.strokeStyle = TEAL; g.lineWidth = 2; g.beginPath(); g.moveTo(s.x - 6 * z, y - 5 * z); g.lineTo(s.x, y); g.lineTo(s.x + 6 * z, y - 5 * z); g.stroke(); if (d < 700 && e.label !== 'ALLY') { g.fillStyle = TEAL; g.font = `600 ${small ? 10 : 12}px ${F}`; g.fillText(e.label, s.x, y - 9 * z); } g.globalAlpha = 1; continue; }
+    if (!main && !tgt && d > (small ? 450 : 700)) continue; let r = clamp(e.r * H * .8 / d, small ? 10 : 12, 60); g.strokeStyle = col; const shut = goal && e.invuln; g.globalAlpha = tgt ? 1 : shut ? .3 : goal ? 1 : main ? .8 : .45;
+    if (tgt) { r = Math.max(r, small ? 14 : 18) * pop; const q = r * .5, n = r * .2; g.lineWidth = 2.6; g.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(s.x + a * r, s.y + b * (r - q)); g.lineTo(s.x + a * r, s.y + b * (r - n)); g.lineTo(s.x + a * (r - n), s.y + b * r); g.lineTo(s.x + a * (r - q), s.y + b * r); } g.stroke(); }
+    else if (goal) { const q = r * .42; g.lineWidth = 2; g.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(s.x + a * r, s.y + b * (r - q)); g.lineTo(s.x + a * r, s.y + b * r); g.lineTo(s.x + a * (r - q), s.y + b * r); } g.stroke(); }
+    else { const q = r * .5; g.lineWidth = 1.5; g.beginPath(); for (const a of [-1, 1]) { g.moveTo(s.x + a * (r - 3), s.y - q); g.lineTo(s.x + a * r, s.y - q); g.lineTo(s.x + a * r, s.y + q); g.lineTo(s.x + a * (r - 3), s.y + q); } g.stroke(); }
+    if (goal && !tgt && !shut && room(s.x, s.y - r - 6 - 13 * z)) { const y = s.y - r - 6; g.lineWidth = .01; g.beginPath(); g.moveTo(s.x - 6.5 * z, y - 9 * z); g.lineTo(s.x, y - 6 * z); g.lineTo(s.x + 6.5 * z, y - 9 * z); g.lineTo(s.x, y); g.closePath(); solid(g, col); g.font = `600 ${small ? 10.5 : 13}px ${F}`; g.fillText(far(d), s.x, y - 13 * z); }
+    if (tgt) { // a name plate, cut like the panels: name in the plate, distance beside it
+      g.font = `700 ${small ? 11 : 14}px ${F}`; const n = e.label || '', t = far(d), nw = g.measureText(n).width, tw = g.measureText(t).width, h = small ? 15 : 19, pw = nw + 14, y = s.y - r - h - 7, x = clamp(s.x - (pw + tw + 7) / 2, 6, W - pw - tw - 14); for (let q = x; q < x + pw + tw; q += 24) used.push([q, y - 6], [q, y + h]); g.globalAlpha = hud.tgA; g.fillStyle = col; g.beginPath(); g.moveTo(x, y); g.lineTo(x + pw, y); g.lineTo(x + pw - 5, y + h); g.lineTo(x, y + h); g.fill(); g.textAlign = 'left'; g.edge = false; g.fillStyle = '#120806'; g.fillText(n, x + 5, y + h - (small ? 4 : 5)); g.edge = true; g.fillStyle = BONE; g.fillText(t, x + pw + 4, y + h - (small ? 4 : 5)); g.textAlign = 'center'; }
+    if (tgt || goal && !shut && e.hp < e.max) { const n = 6, w = (small ? 48 : 64) / n, v = clamp(e.hp / e.max, 0, 1) * n, x = s.x - w * n / 2, y = s.y + r + 6; g.globalAlpha = 1; g.fillStyle = DARK; g.fillRect(x - 1.5, y - 1.5, w * n + 2, small ? 6 : 7); for (let i = 0; i < n; i++) { g.fillStyle = i < v ? col : 'rgba(223,232,236,.16)'; g.fillRect(x + i * w, y, (w - 1.5) * (i < v ? Math.min(1, v - i) : 1), small ? 3 : 4); } }
+    if (tgt && p.lockT > 0 && !e.invuln) { const k = Math.min(1, p.lockT / .7), q = r + (1 - k) * 34 + 5; g.strokeStyle = p.locked ? RED : BONE; g.lineWidth = 2.4; g.save(); g.translate(s.x, s.y); g.rotate((1 - k) * 1.2); g.beginPath(); for (let i = 0; i < 3; i++) { g.rotate(Math.PI / 2); g.moveTo(-6 * z, -q - 7 * z); g.lineTo(0, -q); g.lineTo(6 * z, -q - 7 * z); } g.stroke(); g.restore(); if (p.locked) { g.fillStyle = RED; g.font = `700 ${small ? 13 : 16}px ${F}`; g.fillText('LOCK', s.x, s.y + r + (small ? 26 : 32)); } }
+    g.globalAlpha = 1;
+  }
+  return arrows;
+}
+// a place: a yellow diamond on it, or an arrow on the ring when it is out of sight
+export function place(hud, pos, name, d, small, F, arrows, cam) {
+  const { g, w: W, h: H } = hud, s = hud.project(pos, cam); if (s.behind || s.x < 34 || s.x > W - 34 || s.y < 44 || s.y > H - 40) return arrows.push({ a: Math.atan2(s.y - H / 2, s.x - W / 2) + (s.behind ? Math.PI : 0), col: GO, d, k: 4, name });
+  const q = small ? 9 : 12, b = (hud.beat = (hud.beat || 0) + .016) % 1.4 / 1.4; g.strokeStyle = GO; g.globalAlpha = (1 - b) * .7; g.lineWidth = 1.5; const o = q + b * 14; g.beginPath(); g.moveTo(s.x, s.y - o); g.lineTo(s.x + o, s.y); g.lineTo(s.x, s.y + o); g.lineTo(s.x - o, s.y); g.closePath(); g.stroke(); g.globalAlpha = 1; g.lineWidth = 2.6; g.beginPath(); g.moveTo(s.x, s.y - q); g.lineTo(s.x + q, s.y); g.lineTo(s.x, s.y + q); g.lineTo(s.x - q, s.y); g.closePath(); g.stroke(); g.fillStyle = GO; g.fillRect(s.x - 2, s.y - 2, 4, 4); g.textAlign = 'center'; g.font = `700 ${small ? 11 : 14}px ${F}`; g.fillText(`${name ? name + '  ' : ''}${far(d)}`, s.x, s.y + q + (small ? 15 : 20));
+}
+// One ring close to the crosshair, clear of the thumbs. What matters most is drawn first; two things in the same direction share one arrow.
+export function ring(hud, arrows, small, F, top) {
+  const { g, w: W, h: H } = hud, R = small ? 82 : clamp(H * .24, 140, 280), X = small ? Math.min(82, W * .085) : R, seen = []; arrows.sort((a, b) => b.k - a.k || a.d - b.d);
+  for (const o of arrows) { if (seen.some(q => Math.abs(Math.atan2(Math.sin(q - o.a), Math.cos(q - o.a))) < .2)) continue; if (seen.length > 6) break; seen.push(o.a);
+    const big = o.k > 1, z = (small ? .8 : 1.1) * (o.k > 2 ? 1.45 : big ? 1.2 : .85), x = W / 2 + Math.cos(o.a) * X, y = H / 2 + Math.sin(o.a) * R; g.save(); g.translate(x, y); g.rotate(o.a); g.globalAlpha = big ? 1 : .75; g.strokeStyle = o.col; g.lineWidth = .01; g.beginPath(); g.moveTo(13 * z, 0); g.lineTo(-5 * z, -9 * z); g.lineTo(-.5 * z, 0); g.lineTo(-5 * z, 9 * z); g.closePath(); solid(g, o.col); g.restore();
+    if (o.k > 2) { g.globalAlpha = 1; g.fillStyle = o.col; g.font = `700 ${small ? 11 : 14}px ${F}`; const k = R + (small ? 24 : 34), tx = W / 2 + Math.cos(o.a) * k, ty = H / 2 + Math.sin(o.a) * k + 4; if (small && Math.cos(o.a) > .35) { g.textAlign = 'right'; g.fillText(`${o.name ? o.name + '  ' : ''}${far(o.d)}`, x + 14, y - 14); continue; } g.textAlign = Math.cos(o.a) > .35 ? 'left' : Math.cos(o.a) < -.35 ? 'right' : 'center'; g.fillText(`${o.name ? o.name + '  ' : ''}${far(o.d)}`, tx, ty); g.textAlign = 'center'; } }
+  g.globalAlpha = 1;
+}

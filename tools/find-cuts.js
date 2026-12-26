@@ -1,0 +1,7 @@
+export async function cut(k){const L=(await(await fetch('takes.json')).json())[k];const c=new OfflineAudioContext(1,44100,44100),b=await c.decodeAudioData(await(await fetch('take-'+k+'.mp3')).arrayBuffer()),d=b.getChannelData(0),h=b.sampleRate/100|0,E=[];for(let i=0;i+h<d.length;i+=h){let e=0;for(let j=0;j<h;j++)e+=d[i+j]**2;E.push(Math.sqrt(e/h))}
+const pk=[...E].sort((a,b)=>b-a)[E.length*.05|0],th=pk*.035;let a=E.findIndex(e=>e>th),z=E.length-1;while(E[z]<=th)z--;const G=[];let s=-1;for(let i=a;i<=z;i++){if(E[i]<=th){if(s<0)s=i}else{if(s>=0&&i-s>=22)G.push([s/100,i/100]);s=-1}}
+const P=[[0,a/100],...G,[z/100,b.duration]],M=P.length,N=L.length,tot=L.reduce((x,l)=>x+l[1].length,0);const sp=P.slice(1).reduce((x,p,i)=>x+p[0]-P[i][1],0),r=sp/tot,ex=L.map(l=>l[1].length*r+.15);
+const D=Array.from({length:N+1},()=>Array(M).fill(1e9)),B=D.map(()=>Array(M).fill(0));D[0][0]=0;for(let n=1;n<=N;n++)for(let j=n;j<M;j++)for(let i=n-1;i<j;i++){if(D[n-1][i]>1e8)continue;let sd=0;for(let q=i+1;q<=j;q++)sd+=P[q][0]-P[q-1][1];const v=D[n-1][i]+2*Math.log(sd/ex[n-1])**2-(j<M-1?Math.min(2,P[j][1]-P[j][0]):0);if(v<D[n][j]){D[n][j]=v;B[n][j]=i}}
+const idx=[M-1];for(let n=N,j=M-1;n>0;n--){j=B[n][j];idx.unshift(j)}
+const used=idx.slice(1,-1).map(j=>P[j][1]-P[j][0]),rest=G.filter((_,q)=>!idx.includes(q+1)).map(g=>g[1]-g[0]);
+return{dur:+b.duration.toFixed(1),n:N,minUsed:+Math.min(...used).toFixed(2),maxUnused:+Math.max(0,...rest).toFixed(2),seg:L.map((l,n)=>[l[0],+P[idx[n]][1].toFixed(2),+P[idx[n+1]][0].toFixed(2),+((P[idx[n+1]][0]-P[idx[n]][1])/ex[n]).toFixed(1)])}}
